@@ -41,6 +41,9 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
+type VirtualKeyboardNavigator = Navigator & {
+  virtualKeyboard?: { show: () => void };
+};
 const FORM_FIELDS = [
   "barkodNo", "urunAdi", "koliDisBarkodNo", "anaKategori", "altKategori", "disKutuBoyutu", "marka", "urunKodu", "stokKodu",
   "malzeme", "olcu", "hacim", "renk", "paketIciAdet", "koliIciPaket", "birim", "rafKonum",
@@ -89,6 +92,12 @@ export function ProductForm({ mode, initial, onSaved }: Props) {
     resolver: zodResolver(schema),
     defaultValues: { ...emptyProduct(), ...activeProduct },
   });
+
+  function showMobileKeyboard() {
+    // Android may hide the on-screen keyboard when a USB scanner is connected.
+    // The VirtualKeyboard API lets supported browsers show it on field focus.
+    (navigator as VirtualKeyboardNavigator).virtualKeyboard?.show();
+  }
 
   useEffect(() => {
     form.reset({ ...emptyProduct(), ...activeProduct });
@@ -184,6 +193,7 @@ export function ProductForm({ mode, initial, onSaved }: Props) {
             inputMode={NUMERIC_FIELDS.includes(field) ? "decimal" : "text"}
             list={AUTOCOMPLETE_FIELDS.includes(field) ? `options-${field}` : undefined}
             {...registration}
+            onFocus={showMobileKeyboard}
             disabled={disabled}
           />
         )}
