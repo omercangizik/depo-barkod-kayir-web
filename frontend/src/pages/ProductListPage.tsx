@@ -102,7 +102,7 @@ export function ProductListPage() {
             className="w-full text-left bg-white rounded-2xl p-4 shadow-sm"
           >
             <div className="font-semibold">{p.urunAdi || "İsimsiz ürün"}</div>
-            <div className="text-sm text-slate-500 mt-1">{p.barkodNo}</div>
+            <div className="mt-1 break-all font-mono text-sm text-slate-500">{p.barkodNo}</div>
             <div className="text-sm mt-2 text-slate-700">{p.anaKategori || "-"} · {p.marka || "-"}</div>
             <div className="text-xs text-slate-500 mt-1">{p.malzeme || "-"} · {p.rafKonum || "Raf yok"}</div>
           </button>

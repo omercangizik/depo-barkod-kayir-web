@@ -211,11 +211,13 @@ export function ProductForm({ mode, initial, onSaved }: Props) {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-5">
       {message && <Alert type={message.type}>{message.text}</Alert>}
-      <div className="space-y-4">{FORM_FIELDS.map(renderField)}</div>
+      <div className="grid gap-4 sm:grid-cols-2">{FORM_FIELDS.map(renderField)}</div>
       {formMode === "edit" && <p className="text-xs text-slate-500">Boş bırakılan alanlar boş olarak kaydedilir; barkod, ürün adı ve ana kategori zorunludur.</p>}
-      <button type="submit" disabled={form.formState.isSubmitting} className="w-full rounded-2xl bg-navy px-6 py-3.5 font-semibold text-white disabled:opacity-60 sm:w-auto sm:min-w-48">
-        {form.formState.isSubmitting ? "Kaydediliyor..." : "Kaydet"}
-      </button>
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 -mb-4 bg-white/95 px-4 pb-3 pt-2 backdrop-blur sm:static sm:m-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <button type="submit" disabled={form.formState.isSubmitting} className="min-h-12 w-full rounded-xl bg-navy px-6 py-3.5 font-semibold text-white shadow-sm disabled:opacity-60 sm:w-auto sm:min-w-48">
+          {form.formState.isSubmitting ? "Kaydediliyor..." : "Kaydet"}
+        </button>
+      </div>
     </form>
   );
 }

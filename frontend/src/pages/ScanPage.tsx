@@ -344,7 +344,7 @@ export function ScanPage() {
       <p className="text-sm text-slate-600" aria-live="polite">{status}</p>
       <fieldset className="rounded-xl bg-white p-3 shadow-sm">
         <legend className="px-1 text-sm font-medium text-slate-700">Okutulacak barkod</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {([
             ["barkodNo", "Ürün / iç barkod"],
             ["koliDisBarkodNo", "Koli dış barkodu"],

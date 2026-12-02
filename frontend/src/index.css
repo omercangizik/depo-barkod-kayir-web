@@ -19,6 +19,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: 5rem;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -44,6 +45,14 @@ select {
   touch-action: manipulation;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
 button {
   min-height: 44px;
 }
@@ -52,5 +61,17 @@ input,
 select,
 textarea {
   font-size: 16px;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid rgb(255 105 0 / 45%);
+  outline-offset: 2px;
 }
 
