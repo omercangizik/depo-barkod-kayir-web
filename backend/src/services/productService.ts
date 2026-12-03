@@ -24,6 +24,10 @@ function isIncomplete(product: ProductRecord): boolean {
   return INCOMPLETE_CHECK_FIELDS.some((field) => isBlank(product[field]));
 }
 
+function productRegion(rafKonum: string): string {
+  return rafKonum.trim().split(/\s*[-/]\s*/, 1)[0]?.trim() ?? "";
+}
+
 function mergeProduct(
   existing: ProductRecord,
   updates: Record<string, unknown>,
@@ -70,6 +74,7 @@ function validateUpdates(updates: Record<string, unknown>) {
 export async function listProducts(query: {
   search?: string;
   category?: string;
+  region?: string;
   incomplete?: boolean;
   page?: number;
   limit?: number;
@@ -77,16 +82,23 @@ export async function listProducts(query: {
   const all = await readAllProducts();
   const search = (query.search ?? "").trim().toLocaleLowerCase("tr-TR");
   const category = (query.category ?? "").trim();
+  const region = (query.region ?? "").trim();
+  const regions = [...new Set(all.map((product) => productRegion(product.rafKonum)).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "tr-TR", { numeric: true }));
   let filtered = all;
   if (search) {
     filtered = filtered.filter(
       (p) =>
         p.barkodNo.toLocaleLowerCase("tr-TR").includes(search) ||
+        p.koliDisBarkodNo.toLocaleLowerCase("tr-TR").includes(search) ||
         p.urunAdi.toLocaleLowerCase("tr-TR").includes(search),
     );
   }
   if (category) {
     filtered = filtered.filter((p) => p.anaKategori === category);
+  }
+  if (region) {
+    filtered = filtered.filter((p) => productRegion(p.rafKonum) === region);
   }
   if (query.incomplete) {
     filtered = filtered.filter(isIncomplete);
@@ -96,6 +108,7 @@ export async function listProducts(query: {
   const start = (page - 1) * limit;
   return {
     items: filtered.slice(start, start + limit),
+    regions,
     total: filtered.length,
     page,
     limit,

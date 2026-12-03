@@ -9,8 +9,10 @@ export function ProductListPage() {
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search);
   const [category, setCategory] = useState("");
+  const [region, setRegion] = useState("");
   const [incomplete, setIncomplete] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
+  const [regions, setRegions] = useState<string[]>([]);
   const [items, setItems] = useState<Product[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -25,17 +27,18 @@ export function ProductListPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [debounced, category, incomplete]);
+  }, [debounced, category, region, incomplete]);
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
     setError("");
     apiClient
-      .products({ search: debounced, category, incomplete, page, limit: 20 })
+      .products({ search: debounced, category, region, incomplete, page, limit: 20 })
       .then((res) => {
         if (ignore) return;
         setItems(res.data.data.items);
+        setRegions(res.data.data.regions);
         setTotalPages(res.data.data.totalPages);
         setTotal(res.data.data.total);
       })
@@ -53,7 +56,7 @@ export function ProductListPage() {
     return () => {
       ignore = true;
     };
-  }, [debounced, category, incomplete, page]);
+  }, [debounced, category, region, incomplete, page]);
 
   return (
     <div className="space-y-4">
@@ -64,7 +67,7 @@ export function ProductListPage() {
         </Link>
       </div>
       {error && <Alert type="error">{error}</Alert>}
-      <div className="grid min-w-0 gap-2 sm:grid-cols-3">
+      <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -82,6 +85,15 @@ export function ProductListPage() {
               {c}
             </option>
           ))}
+        </select>
+        <select
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+          className="min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3"
+          aria-label="Bölgeye göre filtrele"
+        >
+          <option value="">Tüm bölgeler</option>
+          {regions.map((value) => <option key={value} value={value}>{value}</option>)}
         </select>
         <label className="flex items-center gap-2 bg-white rounded-xl border border-slate-300 px-3 py-3">
           <input type="checkbox" checked={incomplete} onChange={(e) => setIncomplete(e.target.checked)} />
@@ -102,7 +114,10 @@ export function ProductListPage() {
             className="w-full text-left bg-white rounded-2xl p-4 shadow-sm"
           >
             <div className="font-semibold">{p.urunAdi || "İsimsiz ürün"}</div>
-            <div className="mt-1 break-all font-mono text-sm text-slate-500">{p.barkodNo}</div>
+            <div className="mt-2 space-y-1 text-sm">
+              <div className="break-all font-mono text-slate-600"><span className="font-sans text-xs text-slate-500">İç barkod: </span>{p.barkodNo || "-"}</div>
+              <div className="break-all font-mono text-slate-600"><span className="font-sans text-xs text-slate-500">Dış barkod: </span>{p.koliDisBarkodNo || "-"}</div>
+            </div>
             <div className="text-sm mt-2 text-slate-700">{p.anaKategori || "-"} · {p.marka || "-"}</div>
             <div className="text-xs text-slate-500 mt-1">{p.malzeme || "-"} · {p.rafKonum || "Raf yok"}</div>
           </button>
@@ -113,7 +128,8 @@ export function ProductListPage() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left">
             <tr>
-              <th className="px-4 py-3">Barkod No</th>
+              <th className="px-4 py-3">İç Barkod No</th>
+              <th className="px-4 py-3">Dış Barkod No</th>
               <th className="px-4 py-3">Ürün Adı</th>
               <th className="px-4 py-3">Ana Kategori</th>
               <th className="px-4 py-3">Marka</th>
@@ -129,6 +145,7 @@ export function ProductListPage() {
                 onClick={() => navigate(`/products/${encodeURIComponent(p.barkodNo)}`)}
               >
                 <td className="px-4 py-3 font-mono">{p.barkodNo}</td>
+                <td className="px-4 py-3 font-mono">{p.koliDisBarkodNo || "-"}</td>
                 <td className="px-4 py-3">{p.urunAdi}</td>
                 <td className="px-4 py-3">{p.anaKategori}</td>
                 <td className="px-4 py-3">{p.marka}</td>

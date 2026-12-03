@@ -94,6 +94,7 @@ export type ApiError = { message: string; code?: string };
 
 export type PaginatedProducts = {
   items: Product[];
+  regions: string[];
   total: number;
   page: number;
   limit: number;
