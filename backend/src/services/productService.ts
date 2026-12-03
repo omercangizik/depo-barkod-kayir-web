@@ -78,6 +78,7 @@ export async function listProducts(query: {
   incomplete?: boolean;
   page?: number;
   limit?: number;
+  all?: boolean;
 }) {
   const all = await readAllProducts();
   const search = (query.search ?? "").trim().toLocaleLowerCase("tr-TR");
@@ -104,10 +105,10 @@ export async function listProducts(query: {
     filtered = filtered.filter(isIncomplete);
   }
   const page = Math.max(1, query.page ?? 1);
-  const limit = Math.min(100, Math.max(1, query.limit ?? 20));
+  const limit = query.all ? Math.max(1, filtered.length) : Math.min(100, Math.max(1, query.limit ?? 20));
   const start = (page - 1) * limit;
   return {
-    items: filtered.slice(start, start + limit),
+    items: query.all ? filtered : filtered.slice(start, start + limit),
     regions,
     total: filtered.length,
     page,

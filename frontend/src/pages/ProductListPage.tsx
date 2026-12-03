@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Alert } from "../components/Alert";
 import { useDebounce } from "../hooks/useDebounce";
@@ -7,46 +7,36 @@ import type { Product } from "../types/product";
 
 export function ProductListPage() {
   const [search, setSearch] = useState("");
-  const debounced = useDebounce(search);
+  const debounced = useDebounce(search, 150);
   const [category, setCategory] = useState("");
   const [region, setRegion] = useState("");
   const [incomplete, setIncomplete] = useState(false);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [regions, setRegions] = useState<string[]>([]);
   const [items, setItems] = useState<Product[]>([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 1023px)").matches);
   const navigate = useNavigate();
 
   useEffect(() => {
-    apiClient.categories().then((res) => setCategories(res.data.data.anaKategoriler)).catch(() => undefined);
+    const media = window.matchMedia("(max-width: 1023px)");
+    const updateViewport = () => setIsMobile(media.matches);
+    media.addEventListener("change", updateViewport);
+    return () => media.removeEventListener("change", updateViewport);
   }, []);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debounced, category, region, incomplete]);
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
     setError("");
     apiClient
-      .products({ search: debounced, category, region, incomplete, page, limit: 20 })
+      .products({ all: true })
       .then((res) => {
         if (ignore) return;
         setItems(res.data.data.items);
-        setRegions(res.data.data.regions);
-        setTotalPages(res.data.data.totalPages);
-        setTotal(res.data.data.total);
       })
       .catch((err) => {
         if (!ignore) {
           setItems([]);
-          setTotal(0);
-          setTotalPages(1);
           setError(getErrorMessage(err));
         }
       })
@@ -56,7 +46,30 @@ export function ProductListPage() {
     return () => {
       ignore = true;
     };
-  }, [debounced, category, region, incomplete, page]);
+  }, []);
+
+  const categories = useMemo(
+    () => [...new Set(items.map((product) => product.anaKategori.trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "tr-TR")),
+    [items],
+  );
+  const regions = useMemo(
+    () => [...new Set(items.map((product) => product.rafKonum.trim().split(/\s*[-/]\s*/, 1)[0]?.trim()).filter((value): value is string => Boolean(value)))]
+      .sort((a, b) => a.localeCompare(b, "tr-TR", { numeric: true })),
+    [items],
+  );
+  const filteredItems = useMemo(() => {
+    const normalizedSearch = debounced.trim().toLocaleLowerCase("tr-TR");
+    return items.filter((product) => {
+      if (category && product.anaKategori !== category) return false;
+      const productRegion = product.rafKonum.trim().split(/\s*[-/]\s*/, 1)[0]?.trim() ?? "";
+      if (region && productRegion !== region) return false;
+      if (incomplete && [product.urunAdi, product.anaKategori, product.marka, product.malzeme, product.olcu, product.renk].every((value) => value.trim())) return false;
+      if (!normalizedSearch) return true;
+      return [product.urunAdi, product.barkodNo, product.koliDisBarkodNo]
+        .some((value) => value.toLocaleLowerCase("tr-TR").includes(normalizedSearch));
+    });
+  }, [items, debounced, category, region, incomplete]);
 
   return (
     <div className="space-y-4">
@@ -100,14 +113,14 @@ export function ProductListPage() {
           Eksik bilgili ürünler
         </label>
       </div>
-      <p className="text-sm text-slate-500">{loading ? "Yükleniyor..." : `${total} kayıt`}</p>
+      <p className="text-sm text-slate-500">{loading ? "Yükleniyor..." : `${filteredItems.length} / ${items.length} ürün`}</p>
 
-      {!loading && items.length === 0 && !error && (
+      {!loading && filteredItems.length === 0 && !error && (
         <p className="text-sm text-slate-500 bg-white rounded-2xl p-4">Kayıt bulunamadı.</p>
       )}
 
-      <div className="lg:hidden space-y-3">
-        {items.map((p) => (
+      {isMobile ? <div className="space-y-3">
+        {filteredItems.map((p) => (
           <button
             key={p.barkodNo}
             onClick={() => navigate(`/products/${encodeURIComponent(p.barkodNo)}`)}
@@ -122,9 +135,9 @@ export function ProductListPage() {
             <div className="text-xs text-slate-500 mt-1">{p.malzeme || "-"} · {p.rafKonum || "Raf yok"}</div>
           </button>
         ))}
-      </div>
+      </div> : (
 
-      <div className="hidden lg:block bg-white rounded-2xl shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-2xl shadow-sm overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left">
             <tr>
@@ -138,7 +151,7 @@ export function ProductListPage() {
             </tr>
           </thead>
           <tbody>
-            {items.map((p) => (
+            {filteredItems.map((p) => (
               <tr
                 key={p.barkodNo}
                 className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
@@ -156,26 +169,7 @@ export function ProductListPage() {
           </tbody>
         </table>
       </div>
-
-      <div className="flex items-center justify-center gap-3 pb-2">
-        <button
-          disabled={page <= 1}
-          onClick={() => setPage((p) => p - 1)}
-          className="min-h-11 rounded-xl border bg-white px-4 py-2 disabled:opacity-40"
-        >
-          Önceki
-        </button>
-        <span className="text-sm">
-          {page} / {totalPages}
-        </span>
-        <button
-          disabled={page >= totalPages}
-          onClick={() => setPage((p) => p + 1)}
-          className="min-h-11 rounded-xl border bg-white px-4 py-2 disabled:opacity-40"
-        >
-          Sonraki
-        </button>
-      </div>
+      )}
     </div>
   );
 }

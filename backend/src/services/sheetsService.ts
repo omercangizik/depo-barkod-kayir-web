@@ -22,7 +22,7 @@ import { getSheetsClient } from "./sheetsAuth.js";
 type SheetMeta = { title: string; sheetId: number; columnCount: number; rowCount: number };
 
 let cachedProducts: { rows: ProductRecord[]; loadedAt: number } | null = null;
-const CACHE_MS = 2500;
+const CACHE_MS = 15_000;
 let productsSheetTitle = PRODUCTS_SHEET_TITLE;
 let categoriesSheetTitle = CATEGORIES_SHEET_TITLE;
 let productColumnIndexes: number[] = PRODUCT_FIELDS.map((field) => PRODUCT_SHEET_FIELDS.indexOf(field as (typeof PRODUCT_SHEET_FIELDS)[number]));

@@ -29,7 +29,8 @@ export async function list(req: Request, res: Response) {
   const category = String(req.query.category ?? "");
   const region = String(req.query.region ?? "");
   const incomplete = String(req.query.incomplete ?? "") === "true";
-  const data = await listProducts({ page, limit, search, category, region, incomplete });
+  const all = String(req.query.all ?? "") === "true";
+  const data = await listProducts({ page, limit, search, category, region, incomplete, all });
   res.json({ success: true, data });
 }
 
