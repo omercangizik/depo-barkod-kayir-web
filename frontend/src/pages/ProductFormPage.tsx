@@ -12,6 +12,7 @@ export function ProductFormPage({ mode }: { mode: "create" | "edit" }) {
   const location = useLocation();
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
   const [product, setProduct] = useState<Product | null>(null);
+  const [persistedProduct, setPersistedProduct] = useState<Product | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -24,6 +25,7 @@ export function ProductFormPage({ mode }: { mode: "create" | "edit" }) {
       initial.barkodNo = params.get("innerBarcode") ?? (scannedField === "barkodNo" ? params.get("barcode") : null) ?? "";
       initial.koliDisBarkodNo = params.get("outerBarcode") ?? (scannedField === "koliDisBarkodNo" ? params.get("barcode") : null) ?? "";
       setProduct(initial);
+      setPersistedProduct(null);
       setError("");
       return () => {
         ignore = true;
@@ -41,12 +43,14 @@ export function ProductFormPage({ mode }: { mode: "create" | "edit" }) {
       .getByBarcode(barcode)
       .then((res) => {
         if (!ignore) {
-          const loaded = { ...res.data.data };
+          const persisted = { ...res.data.data };
+          const loaded = { ...persisted };
           const scannedInner = params.get("innerBarcode") ?? "";
           const scannedOuter = params.get("outerBarcode") ?? "";
           if (!loaded.barkodNo && scannedInner) loaded.barkodNo = scannedInner;
           if (!loaded.koliDisBarkodNo && scannedOuter) loaded.koliDisBarkodNo = scannedOuter;
           setProduct(loaded);
+          setPersistedProduct(persisted);
         }
       })
       .catch((err) => {
@@ -73,6 +77,7 @@ export function ProductFormPage({ mode }: { mode: "create" | "edit" }) {
       <ProductForm
         mode={mode}
         initial={product}
+        original={persistedProduct ?? undefined}
         onSaved={(saved) => navigate(returnTo === "/inventory" ? returnTo : `/products/${encodeURIComponent(saved.barkodNo)}`, { replace: returnTo === "/inventory" })}
       />
     </div>

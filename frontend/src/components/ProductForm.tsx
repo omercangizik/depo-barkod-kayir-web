@@ -75,19 +75,21 @@ const FIELD_HELP: Record<FormField, string> = {
 type Props = {
   mode: "create" | "edit";
   initial: Product;
+  original?: Product;
   onSaved: (product: Product) => void;
 };
 
-export function ProductForm({ mode, initial, onSaved }: Props) {
+export function ProductForm({ mode, initial, original: persistedInitial, onSaved }: Props) {
   const [formMode, setFormMode] = useState(mode);
   const [activeProduct, setActiveProduct] = useState(initial);
+  const [persistedProduct, setPersistedProduct] = useState(persistedInitial ?? initial);
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [subcategories, setSubcategories] = useState<{ anaKategori: string; altKategori: string }[]>(
     Object.entries(DEFAULT_SUBCATEGORIES).flatMap(([anaKategori, values]) => values.map((altKategori) => ({ anaKategori, altKategori }))),
   );
   const [options, setOptions] = useState<Partial<Record<FormField, string[]>>>({});
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
-  const original = useMemo(() => ({ ...activeProduct }), [activeProduct]);
+  const original = useMemo(() => ({ ...persistedProduct }), [persistedProduct]);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { ...emptyProduct(), ...activeProduct },
@@ -144,6 +146,7 @@ export function ProductForm({ mode, initial, onSaved }: Props) {
           const existing = await apiClient.getByBarcode(values.barkodNo.trim());
           const product = existing.data.data;
           setActiveProduct(product);
+          setPersistedProduct(product);
           setFormMode("edit");
           form.reset({ ...emptyProduct(), ...product });
           setMessage({ type: "error", text: "Bu barkod zaten kayıtlı. Mevcut ürün bilgileri yüklendi; inceleyip değişiklikleri kaydedin." });
